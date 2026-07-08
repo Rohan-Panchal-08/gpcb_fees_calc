@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPCB Fee Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EFF6F2;
+    --ink:#0B2B26;
+    --ink-soft:#41564F;
+    --paper:#FFFFFF;
+    --paper-2:#EAF2EE;
+    --paper-3:#D7E5DE;
+    --teal:#0D9488;
+    --teal-deep:#0A6E64;
+    --teal-pale:#E1F4EF;
+    --coral:#FF6B4A;
+    --coral-deep:#E2532F;
+    --coral-pale:#FFE7DF;
+    --muted:#6E8079;
+    --muted-2:#9DAFA7;
+    --radius:20px;
+    --radius-sm:12px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter', -apple-system, sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:44px 18px 70px;
+    position:relative;
+    display:flex;
+    align-items:center;
+  }
+  .contours{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(circle at 18% 8%, rgba(255,107,74,0.10), transparent 32%),
+      repeating-radial-gradient(circle at 82% 4%, transparent 0, transparent 34px, rgba(13,148,136,0.055) 35px, rgba(13,148,136,0.055) 36px),
+      repeating-radial-gradient(circle at 6% 96%, transparent 0, transparent 30px, rgba(13,148,136,0.05) 31px, rgba(13,148,136,0.05) 32px);
+    background-attachment:fixed;
+  }
+  .wrap{ position:relative; z-index:1; max-width:800px; margin:0 auto; width:100%; }
+
+  .eyebrow{
+    text-align:center; color:var(--teal-deep); font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:0.26em; text-transform:uppercase; margin-bottom:16px; opacity:0.85;
+  }
+
+  .card{
+    background:var(--paper); border-radius:var(--radius); overflow:hidden;
+    box-shadow:0 30px 60px -32px rgba(11,43,38,0.28), 0 1px 0 rgba(255,255,255,0.6) inset;
+    border:1px solid rgba(13,148,136,0.08);
+  }
+  .card-topbar{ height:5px; background:linear-gradient(90deg, var(--teal), var(--coral)); }
+
+  .header{
+    background:linear-gradient(135deg, var(--teal-deep), var(--teal));
+    padding:28px 44px 26px; display:flex; align-items:center; gap:14px;
+  }
+  .mark{
+    width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,0.14);
+    border:1px solid rgba(255,255,255,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .title-block h1{
+    font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:21px; color:#fff; margin:0; letter-spacing:0.01em;
+  }
+  .title-block p{
+    margin:3px 0 0; font-family:'JetBrains Mono', monospace; font-size:10.5px; letter-spacing:0.1em;
+    text-transform:uppercase; color:rgba(255,255,255,0.72);
+  }
+
+  .body{ padding:40px 44px 8px; }
+  .welcome-copy{ text-align:center; margin:0 0 34px; }
+  .welcome-copy h2{ font-family:'Space Grotesk', sans-serif; font-size:19px; font-weight:600; margin:0 0 8px; color:var(--ink); }
+  .welcome-copy p{ font-size:13.5px; color:var(--muted); margin:0; line-height:1.6; }
+
+  .choice-grid{ display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:8px; }
+  .choice-form{ margin:0; }
+  .choice-card{
+    display:flex; flex-direction:column; align-items:flex-start; gap:14px; width:100%;
+    border:1.5px solid var(--paper-3); border-radius:var(--radius-sm); background:var(--paper);
+    padding:26px 22px; cursor:pointer; text-align:left; font-family:inherit;
+    transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .choice-card:hover{ transform:translateY(-2px); }
+  a.choice-card{ text-decoration:none; color:inherit; }
+
+  .choice-icon{
+    width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .choice-card.primary{ border-color:var(--teal); box-shadow:0 0 0 3px rgba(13,148,136,0.12); }
+  .choice-card.primary .choice-icon{ background:linear-gradient(135deg, var(--teal-deep), var(--teal)); }
+  .choice-card.secondary .choice-icon{ background:var(--paper-2); border:1px solid var(--paper-3); }
+
+  .choice-title{ font-weight:700; font-size:15.5px; color:var(--ink); }
+  .choice-desc{ font-size:12.5px; color:var(--muted); line-height:1.5; }
+
+  .footer-note{
+    font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--muted-2);
+    letter-spacing:0.04em; text-align:center; padding:26px 44px 34px;
+  }
+
+  @media (max-width:640px){
+    .header{ padding:22px 20px; } .body{ padding:30px 20px 4px; }
+    .choice-grid{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="contours"></div>
+<div class="wrap">
+  <div class="eyebrow">Gujarat Pollution Control Board</div>
+
+  <div class="card">
+    <div class="card-topbar"></div>
+    <div class="header">
+      <div class="mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="2" width="16" height="20" rx="2" stroke="#fff" stroke-width="1.6"/><line x1="8" y1="7" x2="16" y2="7" stroke="#fff" stroke-width="1.6"/><circle cx="8.5" cy="12" r="1" fill="#fff"/><circle cx="12" cy="12" r="1" fill="#fff"/><circle cx="15.5" cy="12" r="1" fill="#fff"/><circle cx="8.5" cy="16" r="1" fill="#fff"/><circle cx="12" cy="16" r="1" fill="#fff"/><circle cx="15.5" cy="16" r="1" fill="#fff"/></svg>
+      </div>
+      <div class="title-block">
+        <h1>GPCB Fee Calculator</h1>
+        <p>Consent &amp; Authorisation Fee Assessment</p>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="welcome-copy">
+        <h2>Welcome</h2>
+        <p>Start a fresh fee assessment, or continue exactly where you left off.</p>
+      </div>
+
+      <div class="choice-grid">
+        <form class="choice-form" action="{% url 'calculator:start_session' %}" method="post">
+          {% csrf_token %}
+          <button type="submit" class="choice-card primary">
+            <div class="choice-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
+            </div>
+            <div>
+              <div class="choice-title">Start a New Session</div>
+              <div class="choice-desc">Begin a brand new fee calculation with a clean form.</div>
+            </div>
+          </button>
+        </form>
+
+        <a class="choice-card secondary" href="{% url 'calculator:session_list' %}">
+          <div class="choice-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M3 12a9 9 0 1 0 3-6.7" stroke="#0A6E64" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 4v5h5" stroke="#0A6E64" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 8v4l3 2" stroke="#0A6E64" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div>
+            <div class="choice-title">Continue Previous Session</div>
+            <div class="choice-desc">Resume a saved session with every field just as you left it.</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <div class="footer-note">Every session is saved automatically and can be resumed at any time</div>
+  </div>
+</div>
+</body>
+</html>

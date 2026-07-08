@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPCB Fee Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EFF6F2;
+    --ink:#0B2B26;
+    --ink-soft:#41564F;
+    --paper:#FFFFFF;
+    --paper-2:#EAF2EE;
+    --paper-3:#D7E5DE;
+    --teal:#0D9488;
+    --teal-deep:#0A6E64;
+    --teal-pale:#E1F4EF;
+    --coral:#FF6B4A;
+    --coral-deep:#E2532F;
+    --coral-pale:#FFE7DF;
+    --muted:#6E8079;
+    --muted-2:#9DAFA7;
+    --error:#D64545;
+    --error-bg:#FDEAE7;
+    --cat-green:#159A5B;
+    --cat-orange:#EF9A2C;
+    --cat-red:#E14B3C;
+    --cat-white:#FBFAF3;
+    --cat-white-line:#C9D6CC;
+    --radius:20px;
+    --radius-sm:12px;
+    --air:#FF6B4A;
+    --water:#0D9488;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    font-family:'Inter', -apple-system, sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:44px 18px 70px;
+    position:relative;
+  }
+  .contours{
+    position:fixed; inset:0; z-index:0; pointer-events:none;
+    background:
+      radial-gradient(circle at 18% 8%, rgba(255,107,74,0.10), transparent 32%),
+      repeating-radial-gradient(circle at 82% 4%, transparent 0, transparent 34px, rgba(13,148,136,0.055) 35px, rgba(13,148,136,0.055) 36px),
+      repeating-radial-gradient(circle at 6% 96%, transparent 0, transparent 30px, rgba(13,148,136,0.05) 31px, rgba(13,148,136,0.05) 32px);
+    background-attachment:fixed;
+  }
+  .wrap{ position:relative; z-index:1; max-width:1180px; margin:0 auto; }
+
+  .eyebrow{
+    text-align:center; color:var(--teal-deep); font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:0.26em; text-transform:uppercase; margin-bottom:16px; opacity:0.85;
+  }
+
+  .card{
+    background:var(--paper); border-radius:var(--radius); overflow:hidden;
+    box-shadow:0 30px 60px -32px rgba(11,43,38,0.28), 0 1px 0 rgba(255,255,255,0.6) inset;
+    border:1px solid rgba(13,148,136,0.08);
+  }
+  .card-topbar{ height:5px; background:linear-gradient(90deg, var(--teal), var(--coral)); }
+
+  .header{
+    background:linear-gradient(135deg, var(--teal-deep), var(--teal));
+    padding:28px 44px 26px; display:flex; align-items:center; gap:14px;
+  }
+  .mark{
+    width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,0.14);
+    border:1px solid rgba(255,255,255,0.3); display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .title-block h1{
+    font-family:'Space Grotesk', sans-serif; font-weight:600; font-size:21px; color:#fff; margin:0; letter-spacing:0.01em;
+  }
+  .title-block p{
+    margin:3px 0 0; font-family:'JetBrains Mono', monospace; font-size:10.5px; letter-spacing:0.1em;
+    text-transform:uppercase; color:rgba(255,255,255,0.72);
+  }
+
+  .body{ padding:34px 44px 8px; }
+  .section{ margin-bottom:30px; }
+  .section-label{
+    font-family:'JetBrains Mono', monospace; font-size:10.5px; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:14px; display:flex; align-items:center; gap:10px;
+  }
+  .section-label::after{ content:""; flex:1; height:1px; background:linear-gradient(90deg, var(--paper-3), transparent); }
+
+  .row{ display:grid; gap:18px; margin-bottom:18px; }
+  .row-2{ grid-template-columns:1fr 1fr; }
+  .row-3{ grid-template-columns:1.2fr 1fr 1fr; }
+
+  .field label{ display:block; font-size:13.5px; font-weight:600; color:var(--ink); margin-bottom:8px; }
+  .field label .req{ color:var(--error); }
+  .field-error{ display:none; font-size:12px; color:var(--error); margin-top:6px; font-family:'JetBrains Mono', monospace; }
+  .field.invalid .field-error{ display:block; }
+  .field.invalid .cards-grid, .field.invalid .segmented, .field.invalid .chip-row, .field.invalid .input-shell{
+    outline:1.5px solid var(--error); border-radius:var(--radius-sm);
+  }
+  .field.invalid.shake{ animation:shake .45s ease; }
+  @keyframes shake{
+    10%,90%{ transform:translateX(-1px); } 20%,80%{ transform:translateX(2px); }
+    30%,50%,70%{ transform:translateX(-4px); } 40%,60%{ transform:translateX(4px); }
+  }
+
+  /* Category cards */
+  .cards-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:12px; }
+  .cat-card{
+    position:relative; border:1.5px solid var(--paper-3); border-radius:var(--radius-sm);
+    padding:14px 12px; background:var(--paper); cursor:pointer;
+    display:flex; flex-direction:column; gap:8px; transition:transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .cat-card:hover{ transform:translateY(-2px); }
+  .cat-swatch{ width:18px; height:18px; border-radius:6px; box-shadow:0 1px 2px rgba(0,0,0,0.14) inset; }
+  .cat-card[data-cat="green"] .cat-swatch{ background:var(--cat-green); }
+  .cat-card[data-cat="orange"] .cat-swatch{ background:var(--cat-orange); }
+  .cat-card[data-cat="red"] .cat-swatch{ background:var(--cat-red); }
+  .cat-card[data-cat="white"] .cat-swatch{ background:var(--cat-white); border:1px solid var(--cat-white-line); }
+  .cat-name{ font-weight:600; font-size:13.5px; }
+  .cat-desc{ font-size:11px; color:var(--muted); line-height:1.35; }
+  .cat-check{
+    position:absolute; top:9px; right:9px; width:16px; height:16px; border-radius:50%;
+    background:var(--coral); display:none; align-items:center; justify-content:center;
+  }
+  .cat-check svg{ width:9px; height:9px; }
+  .cat-card.selected[data-cat="green"]{ border-color:var(--cat-green); box-shadow:0 0 0 3px rgba(21,154,91,0.14); }
+  .cat-card.selected[data-cat="orange"]{ border-color:var(--cat-orange); box-shadow:0 0 0 3px rgba(239,154,44,0.16); }
+  .cat-card.selected[data-cat="red"]{ border-color:var(--cat-red); box-shadow:0 0 0 3px rgba(225,75,60,0.15); }
+  .cat-card.selected[data-cat="white"]{ border-color:var(--cat-white-line); box-shadow:0 0 0 3px rgba(120,130,110,0.12); }
+  .cat-card.selected .cat-check{ display:flex; }
+
+  /* Segmented control (Consent Type) */
+  .segmented{
+    display:flex; border:1px solid var(--paper-3); border-radius:var(--radius-sm); overflow:hidden; background:var(--paper-2);
+  }
+  .seg-opt{
+    flex:1; text-align:center; padding:12px 10px; font-size:13.5px; font-weight:600; cursor:pointer;
+    color:var(--muted); border-right:1px solid var(--paper-3); transition:all .15s ease; user-select:none;
+  }
+  .seg-opt:last-child{ border-right:0; }
+  .seg-opt small{ display:block; font-weight:400; font-size:10px; margin-top:2px; letter-spacing:0.05em; opacity:0.8; font-family:'JetBrains Mono', monospace; }
+  .seg-opt.selected{ background:var(--teal); color:#fff; }
+
+  /* Chip row (Consent Under) */
+  .chip-row{ display:flex; gap:12px; flex-wrap:wrap; }
+  .chip{
+    display:flex; align-items:center; justify-content:center; gap:9px; flex:1; min-width:150px;
+    border:1.5px solid var(--paper-3); border-radius:var(--radius-sm);
+    padding:12px 18px; font-size:14px; font-weight:600; cursor:pointer; background:var(--paper);
+    color:var(--ink); transition:all .15s ease; user-select:none;
+  }
+  .chip input{ position:absolute; opacity:0; width:0; height:0; }
+  .chip .box{
+    width:16px; height:16px; border-radius:5px; border:1.5px solid var(--muted-2);
+    display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:all .15s ease;
+  }
+  .chip .box svg{ width:9px; height:9px; opacity:0; transition:opacity .1s ease; }
+  .chip.selected{ border-color:var(--teal); background:var(--teal-pale); }
+  .chip.selected .box{ background:var(--teal); border-color:var(--teal); }
+  .chip.selected .box svg{ opacity:1; }
+
+  /* Text / number inputs */
+  .input-shell{
+    display:flex; align-items:stretch; border:1px solid var(--paper-3); border-radius:var(--radius-sm);
+    background:var(--paper); overflow:hidden; transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .input-shell:focus-within{ border-color:var(--teal); box-shadow:0 0 0 3px rgba(13,148,136,0.14); }
+  .input-shell.readonly{ background:var(--paper-2); }
+  .input-shell .lock-icon{ display:flex; align-items:center; padding-right:12px; flex-shrink:0; }
+  input[type=number]:disabled{ color:var(--muted); cursor:not-allowed; -webkit-text-fill-color:var(--muted); opacity:1; }
+  .prefix{
+    display:flex; align-items:center; padding:0 12px; background:var(--paper-2); border-right:1px solid var(--paper-3);
+    color:var(--muted); font-family:'JetBrains Mono', monospace; font-size:14px;
+  }
+  input[type=number], input[type=text]{
+    border:0; outline:0; background:transparent; padding:11px 13px; font-size:14.5px; width:100%;
+    font-family:'JetBrains Mono', monospace; color:var(--ink);
+  }
+  .auto-tag{
+    font-family:'JetBrains Mono', monospace; font-size:10px; letter-spacing:0.06em; text-transform:uppercase;
+    color:var(--teal-deep); display:flex; align-items:center; gap:5px; font-weight:600;
+  }
+  .auto-tag .dot{ width:5px; height:5px; border-radius:50%; background:var(--coral); }
+  label .auto-tag{ margin-left:6px; }
+
+  hr.sep{ border:none; border-top:1px solid var(--paper-3); margin:6px 0 24px; }
+
+  .footer{
+    padding:28px 44px 34px; border-top:1px solid var(--paper-3);
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+  }
+  .calc-btn{
+    background:linear-gradient(180deg, #FF8464, var(--coral-deep)); color:#fff; border:none; border-radius:999px;
+    padding:14px 38px; font-family:'Inter', sans-serif; font-size:14.5px; font-weight:700; letter-spacing:0.01em;
+    display:flex; align-items:center; gap:9px; cursor:pointer;
+    box-shadow:0 14px 26px -12px rgba(226,83,47,0.55); transition:transform .15s ease, box-shadow .15s ease, opacity .15s ease;
+  }
+  .calc-btn:hover{ transform:translateY(-1px); box-shadow:0 18px 30px -12px rgba(226,83,47,0.6); }
+  .calc-btn:disabled{ opacity:0.65; cursor:wait; transform:none; }
+  .footer-note{ font-family:'JetBrains Mono', monospace; font-size:10.5px; color:var(--muted-2); letter-spacing:0.04em; margin-top:2px; }
+  .error-banner{
+    background:var(--error-bg); border:1px solid var(--error); color:var(--error); border-radius:var(--radius-sm);
+    padding:11px 14px; font-size:13px; margin-top:14px; display:none; width:100%; text-align:center;
+  }
+  .error-banner.show{ display:block; }
+
+  .results{ max-width:1180px; margin:20px auto 0; opacity:0; max-height:0; overflow:hidden; transition:opacity .4s ease, max-height .7s ease; }
+  .results.show{ opacity:1; max-height:2400px; }
+  .results-card{ background:var(--paper); border:1px solid rgba(13,148,136,0.1); border-radius:var(--radius); padding:30px 44px 34px; box-shadow:0 30px 60px -34px rgba(11,43,38,0.25); }
+  .results-title{ font-family:'JetBrains Mono', monospace; font-size:10.5px; letter-spacing:0.18em; text-transform:uppercase; color:var(--muted); margin:0 0 6px; }
+  .results-amount{ font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:32px; color:var(--ink); margin:0 0 20px; }
+  .results-grid{ display:grid; grid-template-columns:1fr 220px; gap:30px; align-items:start; }
+  .fee-list{ display:flex; flex-direction:column; }
+  .fee-row{ display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px dashed var(--paper-3); font-size:14px; color:var(--ink-soft); }
+  .fee-row .amt{ font-weight:600; font-family:'JetBrains Mono', monospace; color:var(--ink); }
+  .fee-row.total{ background:var(--teal-pale); margin:6px -14px -1px; padding:14px; border-radius:var(--radius-sm); border-bottom:none; font-weight:700; font-size:15px; color:var(--teal-deep); }
+  .fee-row.total .amt{ color:var(--teal-deep); font-size:16px; }
+  .chart-col{ display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .legend{ display:flex; flex-direction:column; gap:7px; width:100%; }
+  .legend-item{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--muted); }
+  .legend-item .sw{ width:10px; height:10px; border-radius:3px; flex-shrink:0; }
+  .breakdown{ margin-top:24px; padding-top:22px; border-top:1px dashed var(--paper-3); }
+  .breakdown-title{
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.18em; text-transform:uppercase;
+    color:var(--muted); margin-bottom:14px;
+  }
+  .breakdown-table{ width:100%; border-collapse:collapse; margin-bottom:18px; }
+  .breakdown-table tr{ border-bottom:1px solid var(--paper-3); }
+  .breakdown-table tr:last-child{ border-bottom:none; }
+  .breakdown-table td{ padding:14px 6px; font-size:15.5px; vertical-align:middle; }
+  .breakdown-table td.k{ color:var(--ink-soft); font-weight:500; width:44%; }
+  .breakdown-table td.v{ color:var(--ink); font-weight:700; text-align:right; font-family:'JetBrains Mono', monospace; font-size:15px; }
+  .formula-strip{
+    background:var(--teal-pale); border:1px solid rgba(13,148,136,0.2); border-radius:var(--radius-sm);
+    padding:18px 20px; font-size:16px; line-height:1.9; color:var(--ink); font-family:'JetBrains Mono', monospace;
+    display:flex; flex-wrap:wrap; align-items:center; gap:2px;
+  }
+  .formula-strip b{ color:var(--ink); font-weight:700; }
+  .formula-strip b.result{ color:var(--teal-deep); font-size:19px; }
+  .formula-strip .op{ color:var(--muted); margin:0 12px; font-weight:400; }
+  .disclaimer{ margin-top:18px; font-size:13px; color:var(--muted); line-height:1.7; }
+  @media (max-width:900px){
+    .breakdown-table td{ font-size:14px; padding:12px 4px; }
+    .formula-strip{ font-size:14px; }
+    .formula-strip b.result{ font-size:17px; }
+  }
+
+  @media (max-width:900px){
+    .header{ padding:22px 20px; } .body{ padding:26px 20px 4px; } .footer{ padding:22px 20px 28px; }
+    .row-2, .row-3{ grid-template-columns:1fr; }
+    .cards-grid{ grid-template-columns:1fr 1fr; }
+    .results-grid{ grid-template-columns:1fr; }
+    .results-card{ padding:22px 20px 26px; }
+  }
+
+  /* Session management additions */
+  .session-badge{
+    text-align:center; font-family:'JetBrains Mono', monospace; font-size:10.5px; letter-spacing:0.08em;
+    color:var(--muted); margin:0 0 10px; opacity:0.9;
+  }
+  .session-badge b{ color:var(--teal-deep); font-weight:600; }
+  .excel-status{
+    margin-top:10px; font-family:'JetBrains Mono', monospace; font-size:11px;
+    letter-spacing:0.03em; display:flex; align-items:center; gap:6px;
+  }
+  .excel-status.ok{ color:var(--teal-deep); }
+  .excel-status.warn{ color:var(--error); }
+  .session-toolbar{
+    position:fixed; top:18px; right:18px; z-index:30;
+    display:flex; align-items:center; gap:9px;
+  }
+  .toolbar-btn{
+    display:flex; align-items:center; gap:7px;
+    background:var(--paper); color:var(--ink-soft); border:1px solid var(--paper-3);
+    border-radius:999px; padding:9px 16px 9px 14px; font-family:'Inter', sans-serif;
+    font-size:12.5px; font-weight:700; cursor:pointer; box-shadow:0 10px 24px -14px rgba(11,43,38,0.35);
+    transition:all .15s ease; text-decoration:none;
+  }
+  .toolbar-btn svg{ flex-shrink:0; }
+  .export-excel-btn:hover{ border-color:var(--teal); color:var(--teal-deep); transform:translateY(-1px); }
+  .end-session-btn:hover{ border-color:var(--coral); color:var(--coral-deep); transform:translateY(-1px); }
+  .end-session-btn:disabled{ opacity:0.65; cursor:wait; }
+  @media (max-width:900px){
+    .session-toolbar{ top:10px; right:10px; gap:6px; }
+    .toolbar-btn{ padding:8px 12px; font-size:11px; }
+    .toolbar-btn span{ display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="contours"></div>
+
+<div class="session-toolbar">
+  <a class="toolbar-btn export-excel-btn" id="exportExcelBtn"
+     href="{% url 'calculator:download_session_excel' session_id=session.id %}"
+     title="Download this session's Excel log">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 3v12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 10l5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 19h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>Export Excel</span>
+  </a>
+  <button class="toolbar-btn end-session-btn" id="endSessionBtn" type="button">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 17l5-5-5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12H9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span id="endSessionLabel">End Session</span>
+  </button>
+</div>
+
+<div class="wrap">
+  <div class="eyebrow">Gujarat Pollution Control Board</div>
+  <div class="session-badge">Session <b>{{ session.short_id }}</b> &middot; started {{ session.created_at|date:"d M Y, h:i A" }}</div>
+
+  <div class="card">
+    <div class="card-topbar"></div>
+    <div class="header">
+      <div class="mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="4" y="2" width="16" height="20" rx="2" stroke="#fff" stroke-width="1.6"/><line x1="8" y1="7" x2="16" y2="7" stroke="#fff" stroke-width="1.6"/><circle cx="8.5" cy="12" r="1" fill="#fff"/><circle cx="12" cy="12" r="1" fill="#fff"/><circle cx="15.5" cy="12" r="1" fill="#fff"/><circle cx="8.5" cy="16" r="1" fill="#fff"/><circle cx="12" cy="16" r="1" fill="#fff"/><circle cx="15.5" cy="16" r="1" fill="#fff"/></svg>
+      </div>
+      <div class="title-block">
+        <h1>GPCB Fee Calculator</h1>
+        <p>Consent &amp; Authorisation Fee Assessment</p>
+      </div>
+    </div>
+
+    <div class="body">
+
+      <div class="section">
+        <div class="section-label">Sector Classification</div>
+        <div class="field" id="field-category">
+          <label>Category of Sector <span class="req">*</span></label>
+          <div class="cards-grid" id="categoryGrid">
+            {% for cat in categories %}
+            <div class="cat-card" data-cat="{{ cat.code }}" tabindex="0" role="button">
+              <div class="cat-check"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="cat-swatch"></div>
+              <div class="cat-name">{{ cat.label }}</div>
+              <div class="cat-desc">
+                {% if cat.code == "red" %}Highly polluting
+                {% elif cat.code == "orange" %}Moderately polluting
+                {% elif cat.code == "green" %}Less polluting
+                {% elif cat.code == "white" %}Non-polluting
+                {% else %}Industrial sector{% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          <input type="hidden" id="category" value="">
+          <div class="field-error">Select a sector category to continue.</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Consent &amp; Authorisation</div>
+        <div class="row row-2">
+          <div class="field" id="field-consentType">
+            <label>Select Consent Type <span class="req">*</span></label>
+            <div class="segmented" id="consentTypeSeg">
+              <div class="seg-opt" data-val="CTE" tabindex="0" role="button">Consent to Establish<small>CTE</small></div>
+              <div class="seg-opt" data-val="CCA" tabindex="0" role="button">Consent to Operate<small>CCA</small></div>
+            </div>
+            <input type="hidden" id="consentType" value="">
+            <div class="field-error">Select a consent type.</div>
+          </div>
+
+          <div class="field" id="field-consentUnder">
+            <label>Consent Under <span class="req">*</span></label>
+            <div class="chip-row" id="consentUnderRow">
+              <label class="chip">
+                <input type="checkbox" value="water" class="consentUnder">
+                <span class="box"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                Water Act
+              </label>
+              <label class="chip">
+                <input type="checkbox" value="air" class="consentUnder">
+                <span class="box"><svg viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+                Air Act
+              </label>
+            </div>
+            <div class="field-error">Select at least one act.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">Investment &amp; Duration</div>
+        <div class="row row-3">
+          <div class="field" id="field-capital">
+            <label>Total Capital Investment <span class="req">*</span></label>
+            <div class="input-shell">
+              <div class="prefix">₹</div>
+              <input type="number" id="capitalInvestment" min="0" placeholder="e.g. 10000000" inputmode="numeric">
+            </div>
+            <div class="field-error">Enter the total capital investment.</div>
+          </div>
+
+          <div class="field">
+            <label>In Lakh <span class="auto-tag"><span class="dot"></span>Auto</span></label>
+            <div class="input-shell readonly">
+              <div class="prefix">₹</div>
+              <input type="text" id="capitalLakh" value="0.00" readonly tabindex="-1">
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Years Applied For <span class="auto-tag" id="yearsLockTag" style="display:none;"><span class="dot"></span>Locked</span></label>
+            <div class="input-shell" id="yearsShell">
+              <input type="number" id="years" min="1" max="30" value="5">
+              <div class="lock-icon" id="yearsLockIcon" style="display:none;">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="9" rx="1.5" stroke="#6E8079" stroke-width="1.6"/><path d="M8 11V7a4 4 0 0 1 8 0v4" stroke="#6E8079" stroke-width="1.6"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="footer">
+      <button class="calc-btn" id="calcBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="4" y="2" width="16" height="20" rx="2" stroke="#fff" stroke-width="1.6"/><line x1="8" y1="7" x2="16" y2="7" stroke="#fff" stroke-width="1.6"/><circle cx="8.5" cy="12" r="1" fill="#fff"/><circle cx="12" cy="12" r="1" fill="#fff"/><circle cx="15.5" cy="12" r="1" fill="#fff"/></svg>
+        <span id="calcBtnLabel">Calculate Fee</span>
+      </button>
+      <div class="footer-note">Fields marked with * are required</div>
+      <div class="error-banner" id="errorBanner"></div>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-card">
+      <div class="results-title">Estimated GPCB Fee</div>
+      <div class="results-amount" id="feeTotalHero">₹0</div>
+      <div class="results-grid">
+        <div class="fee-list" id="feeList">
+          <div class="fee-row"><span>Fee Under Air Act</span><span class="amt" id="feeAir">₹0</span></div>
+          <div class="fee-row"><span>Fee Under Water Act</span><span class="amt" id="feeWater">₹0</span></div>
+          <div class="fee-row total"><span>Total</span><span class="amt" id="feeTotal">₹0</span></div>
+        </div>
+        <div class="chart-col">
+          <svg id="pieChart" width="170" height="170" viewBox="0 0 180 180"></svg>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+      <div class="breakdown">
+        <div class="breakdown-title">Calculation Breakdown</div>
+        <table class="breakdown-table" id="breakdownTable">
+          <tbody>
+            <tr><td class="k">Category</td><td class="v" id="bdCategory">—</td></tr>
+            <tr><td class="k">Consent Type</td><td class="v" id="bdConsent">—</td></tr>
+            <tr><td class="k">Investment Slab</td><td class="v" id="bdSlab">—</td></tr>
+            <tr><td class="k">CPCB Notification Fee</td><td class="v" id="bdCpcb">—</td></tr>
+            <tr><td class="k">State Factor</td><td class="v" id="bdStateFactor">—</td></tr>
+            <tr id="bdYearsRow"><td class="k">Years Applied</td><td class="v" id="bdYears">—</td></tr>
+            <tr id="bdExistingRow"><td class="k">GPCB's Existing Fee</td><td class="v" id="bdExisting">—</td></tr>
+          </tbody>
+        </table>
+        <div class="formula-strip" id="formulaStrip"></div>
+        <div class="excel-status" id="excelStatus" style="display:none;"></div>
+        <div class="disclaimer">Hazardous Waste, Bio-Medical Waste, Solid Waste and Construction &amp; Demolition Waste authorisation fees are not part of this calculator yet.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% csrf_token %}
+<script id="initialState" type="application/json">{{ state_json|safe }}</script>
+<script>
+  const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+  const SESSION_ID = "{{ session.id }}";
+
+  function fmtRupee(n){
+    return '₹' + Number(n).toLocaleString('en-IN', {maximumFractionDigits:0});
+  }
+
+  function drawPie(svg, legendEl, slices){
+    svg.innerHTML = '';
+    legendEl.innerHTML = '';
+    const total = slices.reduce((s, x) => s + x.value, 0);
+    const cx = 90, cy = 90, r = 80;
+
+    if (total <= 0) {
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', r);
+      circle.setAttribute('fill', '#EAF2EE');
+      svg.appendChild(circle);
+      return;
+    }
+
+    let startAngle = -Math.PI / 2;
+    slices.filter(s => s.value > 0).forEach(slice => {
+      const fraction = slice.value / total;
+      const endAngle = startAngle + fraction * 2 * Math.PI;
+      const x1 = cx + r * Math.cos(startAngle), y1 = cy + r * Math.sin(startAngle);
+      const x2 = cx + r * Math.cos(endAngle), y2 = cy + r * Math.sin(endAngle);
+      const largeArc = fraction > 0.5 ? 1 : 0;
+
+      if (fraction >= 0.9999) {
+        const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', r);
+        circle.setAttribute('fill', slice.color);
+        svg.appendChild(circle);
+      } else {
+        const d = `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', d);
+        path.setAttribute('fill', slice.color);
+        svg.appendChild(path);
+      }
+
+      const midAngle = (startAngle + endAngle) / 2;
+      const lx = cx + (r * 0.62) * Math.cos(midAngle), ly = cy + (r * 0.62) * Math.sin(midAngle);
+      const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      label.setAttribute('x', lx); label.setAttribute('y', ly);
+      label.setAttribute('text-anchor', 'middle'); label.setAttribute('dominant-baseline', 'middle');
+      label.setAttribute('fill', '#fff'); label.setAttribute('font-size', '13'); label.setAttribute('font-weight', '600');
+      label.textContent = Math.round(fraction * 100) + '%';
+      svg.appendChild(label);
+
+      startAngle = endAngle;
+    });
+
+    slices.forEach(slice => {
+      const item = document.createElement('div');
+      item.className = 'legend-item';
+      item.innerHTML = `<span class="sw" style="background:${slice.color}"></span>${slice.label}`;
+      legendEl.appendChild(item);
+    });
+  }
+
+  // ---- Category cards ----
+  const catCards = document.querySelectorAll('.cat-card');
+  const categoryInput = document.getElementById('category');
+  catCards.forEach(card=>{
+    const select = ()=>{
+      catCards.forEach(c=>c.classList.remove('selected'));
+      card.classList.add('selected');
+      categoryInput.value = card.dataset.cat;
+      document.getElementById('field-category').classList.remove('invalid');
+    };
+    card.addEventListener('click', select);
+    card.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); select(); }});
+  });
+
+  // ---- Consent type segmented ----
+  const segOpts = document.querySelectorAll('#consentTypeSeg .seg-opt');
+  const consentTypeInput = document.getElementById('consentType');
+  const yearsInput = document.getElementById('years');
+  const yearsShell = document.getElementById('yearsShell');
+  const yearsLockTag = document.getElementById('yearsLockTag');
+  const yearsLockIcon = document.getElementById('yearsLockIcon');
+
+  function applyYearsLock(consentVal){
+    if(consentVal === 'CTE'){
+      yearsInput.value = 5;
+      yearsInput.disabled = true;
+      yearsShell.classList.add('readonly');
+      yearsLockTag.style.display = 'flex';
+      yearsLockIcon.style.display = 'flex';
+    } else {
+      yearsInput.disabled = false;
+      yearsShell.classList.remove('readonly');
+      yearsLockTag.style.display = 'none';
+      yearsLockIcon.style.display = 'none';
+    }
+  }
+
+  segOpts.forEach(opt=>{
+    const select = ()=>{
+      segOpts.forEach(o=>o.classList.remove('selected'));
+      opt.classList.add('selected');
+      consentTypeInput.value = opt.dataset.val;
+      document.getElementById('field-consentType').classList.remove('invalid');
+      applyYearsLock(opt.dataset.val);
+    };
+    opt.addEventListener('click', select);
+    opt.addEventListener('keydown', e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); select(); }});
+  });
+
+  // ---- Consent under chips ----
+  const consentUnderBoxes = document.querySelectorAll('.consentUnder');
+  consentUnderBoxes.forEach(box=>{
+    box.addEventListener('change', ()=>{
+      box.closest('.chip').classList.toggle('selected', box.checked);
+      const anyChecked = [...consentUnderBoxes].some(b=>b.checked);
+      if(anyChecked) document.getElementById('field-consentUnder').classList.remove('invalid');
+    });
+  });
+
+  // ---- Auto-calc lakh ----
+  const capitalInput = document.getElementById('capitalInvestment');
+  const capitalLakhInput = document.getElementById('capitalLakh');
+  capitalInput.addEventListener('input', ()=>{
+    const val = parseFloat(capitalInput.value) || 0;
+    const lakh = val / 100000;
+    capitalLakhInput.value = lakh.toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2});
+    if(val>0) document.getElementById('field-capital').classList.remove('invalid');
+  });
+
+  const fields = {
+    category: categoryInput,
+    consentType: consentTypeInput,
+    capital: capitalInput,
+    years: document.getElementById('years'),
+  };
+
+  function hideResults(){
+    const el = document.getElementById('results');
+    el.style.maxHeight = ''; el.style.overflow = '';
+    el.classList.remove('show');
+  }
+
+  async function submitCalculation(){
+    let valid = true;
+    let firstInvalid = null;
+    const acts = [...consentUnderBoxes].filter(b => b.checked).map(b => b.value);
+
+    const checks = [
+      { ok: !!fields.category.value, field: 'field-category' },
+      { ok: !!fields.consentType.value, field: 'field-consentType' },
+      { ok: acts.length > 0, field: 'field-consentUnder' },
+      { ok: parseFloat(fields.capital.value) > 0, field: 'field-capital' },
+    ];
+    checks.forEach(c => {
+      const el = document.getElementById(c.field);
+      const wasInvalid = !c.ok;
+      el.classList.toggle('invalid', wasInvalid);
+      if(wasInvalid){
+        valid = false; if(!firstInvalid) firstInvalid = el;
+        el.classList.add('shake'); setTimeout(()=>el.classList.remove('shake'), 450);
+      }
+    });
+
+    const errorBanner = document.getElementById('errorBanner');
+    errorBanner.classList.remove('show');
+
+    if(!valid){
+      if(firstInvalid) firstInvalid.scrollIntoView({behavior:'smooth', block:'center'});
+      hideResults();
+      return;
+    }
+
+    const btn = document.getElementById('calcBtn');
+    const btnLabel = document.getElementById('calcBtnLabel');
+    btn.disabled = true; btnLabel.textContent = 'Calculating…';
+
+    try {
+      const resp = await fetch("{% url 'calculator:calculate_fee_api_session' session_id=session.id %}", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify({
+          category: fields.category.value,
+          consent_type: fields.consentType.value,
+          acts: acts,
+          capital_investment: parseFloat(fields.capital.value),
+          years: parseInt(fields.years.value) || 5,
+        }),
+      });
+      const data = await resp.json();
+
+      if(!resp.ok){
+        const msg = typeof data.error === 'string' ? data.error : 'Please check the highlighted fields and try again.';
+        errorBanner.textContent = msg;
+        errorBanner.classList.add('show');
+        hideResults();
+        return;
+      }
+
+      renderResults(data, {animate: true, scroll: true});
+
+    } catch (err) {
+      errorBanner.textContent = 'Could not reach the calculation server. Is the Django dev server running?';
+      errorBanner.classList.add('show');
+    } finally {
+      btn.disabled = false; btnLabel.textContent = 'Calculate Fee';
+    }
+  }
+
+  // ---- Shared results renderer — used both after a live calculation and
+  // when restoring a saved session's last result on page load. ----
+  function renderResults(data, opts){
+    opts = opts || {};
+    const airFee = data.fee_by_act.air;
+    const waterFee = data.fee_by_act.water;
+
+    document.getElementById('feeAir').textContent = fmtRupee(airFee);
+    document.getElementById('feeWater').textContent = fmtRupee(waterFee);
+    document.getElementById('feeTotal').textContent = fmtRupee(data.gpcb_final_fee);
+    document.getElementById('feeTotalHero').textContent = fmtRupee(data.gpcb_final_fee);
+
+    const rootStyle = getComputedStyle(document.documentElement);
+    drawPie(
+      document.getElementById('pieChart'),
+      document.getElementById('legend'),
+      [
+        { label: 'Air Fees', value: airFee, color: rootStyle.getPropertyValue('--air').trim() },
+        { label: 'Water Fees', value: waterFee, color: rootStyle.getPropertyValue('--water').trim() },
+      ]
+    );
+
+    const consentLabel = data.consent_type === 'CTE' ? 'Consent to Establish (CTE)' : 'Consent to Operate (CCA)';
+    document.getElementById('bdCategory').textContent = data.category_label + ' Category';
+    document.getElementById('bdConsent').textContent = consentLabel;
+    document.getElementById('bdSlab').textContent = data.slab_label;
+    document.getElementById('bdCpcb').textContent = fmtRupee(data.cpcb_notification_fee);
+    document.getElementById('bdStateFactor').textContent = '× ' + Number(data.state_factor).toFixed(4);
+
+    const yearsRow = document.getElementById('bdYearsRow');
+    if(data.consent_type === 'CCA'){
+      yearsRow.style.display = '';
+      document.getElementById('bdYears').textContent = data.years + (data.years > 1 ? ' years' : ' year');
+    } else {
+      yearsRow.style.display = 'none';
+    }
+
+    const existingRow = document.getElementById('bdExistingRow');
+    if(data.existing_fee !== null && data.existing_fee !== undefined){
+      existingRow.style.display = '';
+      document.getElementById('bdExisting').textContent = fmtRupee(data.existing_fee);
+    } else {
+      existingRow.style.display = 'none';
+    }
+
+    let formula = `<b>${fmtRupee(data.cpcb_notification_fee)}</b><span class="op">&times;</span><b>${Number(data.state_factor).toFixed(4)}</b>`;
+    if(data.consent_type === 'CCA'){
+      formula += `<span class="op">&times;</span><b>${data.years} yr</b>`;
+    }
+    formula += `<span class="op">=</span><b class="result">${fmtRupee(data.gpcb_final_fee)}</b>`;
+    document.getElementById('formulaStrip').innerHTML = formula;
+
+    const excelStatus = document.getElementById('excelStatus');
+    if(opts.animate && typeof data.excel_logged !== 'undefined'){
+      excelStatus.style.display = 'flex';
+      if(data.excel_logged){
+        excelStatus.className = 'excel-status ok';
+        excelStatus.textContent = '✓ Row saved to this session\'s Excel log';
+      } else {
+        excelStatus.className = 'excel-status warn';
+        excelStatus.textContent = '⚠ Calculation succeeded, but the Excel log could not be updated.';
+      }
+    } else {
+      excelStatus.style.display = 'none';
+    }
+
+    const resultsEl = document.getElementById('results');
+    if(opts.animate){
+      resultsEl.classList.add('show');
+      resultsEl.addEventListener('transitionend', function onEnd(e){
+        if(e.propertyName === 'max-height'){
+          resultsEl.style.maxHeight = 'none';
+          resultsEl.style.overflow = 'visible';
+          resultsEl.removeEventListener('transitionend', onEnd);
+        }
+      });
+    } else {
+      // Restoring on page load — show immediately, no slide animation.
+      resultsEl.classList.add('show');
+      resultsEl.style.maxHeight = 'none';
+      resultsEl.style.overflow = 'visible';
+    }
+    if(opts.scroll){
+      setTimeout(()=>{ document.getElementById('results').scrollIntoView({behavior:'smooth', block:'nearest'}); }, 120);
+    }
+  }
+
+  document.getElementById('calcBtn').addEventListener('click', submitCalculation);
+
+  // ---- Restore saved session state on page load ----
+  function restoreSessionState(){
+    let saved = {};
+    try {
+      const raw = document.getElementById('initialState').textContent;
+      saved = raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      saved = {};
+    }
+    const inputs = saved.inputs;
+    if(!inputs) return;
+
+    if(inputs.category){
+      const card = document.querySelector('.cat-card[data-cat="' + inputs.category + '"]');
+      if(card) card.click();
+    }
+    if(inputs.consent_type){
+      const seg = document.querySelector('#consentTypeSeg .seg-opt[data-val="' + inputs.consent_type + '"]');
+      if(seg) seg.click();
+    }
+    if(Array.isArray(inputs.acts)){
+      inputs.acts.forEach(actVal => {
+        const box = document.querySelector('.consentUnder[value="' + actVal + '"]');
+        if(box && !box.checked){ box.checked = true; box.dispatchEvent(new Event('change')); }
+      });
+    }
+    if(inputs.capital_investment !== undefined && inputs.capital_investment !== null && inputs.capital_investment !== ''){
+      capitalInput.value = inputs.capital_investment;
+      capitalInput.dispatchEvent(new Event('input'));
+    }
+    if(inputs.years){
+      document.getElementById('years').value = inputs.years;
+    }
+
+    if(saved.result){
+      renderResults(saved.result, {animate: false, scroll: false});
+    }
+  }
+  restoreSessionState();
+
+  // ---- End Session ----
+  const endSessionBtn = document.getElementById('endSessionBtn');
+  endSessionBtn.addEventListener('click', async () => {
+    const acts = [...consentUnderBoxes].filter(b => b.checked).map(b => b.value);
+    const payload = {
+      inputs: {
+        category: fields.category.value,
+        consent_type: fields.consentType.value,
+        acts: acts,
+        capital_investment: fields.capital.value,
+        years: fields.years.value,
+      }
+    };
+
+    endSessionBtn.disabled = true;
+    const label = document.getElementById('endSessionLabel');
+    const prevLabel = label.textContent;
+    label.textContent = 'Ending…';
+
+    try {
+      const resp = await fetch("{% url 'calculator:end_session' session_id=session.id %}", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken },
+        body: JSON.stringify(payload),
+      });
+      const data = await resp.json();
+      window.location.href = (data && data.redirect) ? data.redirect : "{% url 'calculator:welcome' %}";
+    } catch (err) {
+      label.textContent = prevLabel;
+      endSessionBtn.disabled = false;
+      alert('Could not reach the server to end the session. Please check your connection and try again.');
+    }
+  });
+</script>
+</body>
+</html>
